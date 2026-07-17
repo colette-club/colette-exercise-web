@@ -8,6 +8,10 @@ query Activity($slug: String!) {
     maxAttendees
     attendanceCount
     viewerIsRegistered
+    viewerWaitingListEntry {
+      id
+    }
+    waitingListCount
     creator {
       id
       name
