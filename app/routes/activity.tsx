@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { ParticipantList } from "~/components/ParticipantList";
 import { RegistrationButton } from "~/components/RegistrationButton";
 import { SeatMeter } from "~/components/SeatMeter";
+import { WaitingListToggle } from "~/components/WaitingListToggle";
 import { apiSdk } from "~/graphql/client.server";
 import { registrationAction } from "~/lib/registration.server";
 import { getToken } from "~/sessions.server";
@@ -59,6 +60,10 @@ export default function Activity({ loaderData }: Route.ComponentProps) {
             <span className="inline-flex items-center gap-1 rounded-full bg-success-soft px-2.5 py-1 text-xs font-semibold text-success ring-1 ring-success/20">
               &#10003; You&rsquo;re registered
             </span>
+          ) : activity.viewerWaitingListEntry ? (
+            <span className="inline-flex items-center gap-1 rounded-full bg-clay-soft px-2.5 py-1 text-xs font-semibold text-clay ring-1 ring-clay/20">
+              &#8987; You&rsquo;re on the waiting list
+            </span>
           ) : null}
         </div>
 
@@ -105,6 +110,14 @@ export default function Activity({ loaderData }: Route.ComponentProps) {
                 full={activity.attendanceCount >= activity.maxAttendees}
               />
             </div>
+            {activity.attendanceCount >= activity.maxAttendees &&
+            !activity.viewerIsRegistered &&
+            !activity.viewerWaitingListEntry &&
+            signedIn ? (
+              <div className="mt-4">
+                <WaitingListToggle activityId={activity.id} />
+              </div>
+            ) : null}
             {signedIn ? null : (
               <p className="mt-4 text-xs leading-relaxed text-muted">
                 <Link to="/" className="font-semibold text-clay-ink underline underline-offset-4">

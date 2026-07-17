@@ -41,12 +41,25 @@ export type Activity = {
   title: Scalars['String']['output'];
   /** Whether the current viewer has an active registration. False when not signed in. */
   viewerIsRegistered: Scalars['Boolean']['output'];
+  /** The current viewer's active waiting list entry for this activity, or null. */
+  viewerWaitingListEntry?: Maybe<WaitingListEntry>;
+  /** Number of still-waiting entries on this activity's waiting list. */
+  waitingListCount: Scalars['Int']['output'];
 };
 
 export type ActivityAttendance = {
   __typename?: 'ActivityAttendance';
   activity: Activity;
   id: Scalars['ID']['output'];
+};
+
+export type JoinWaitingListInput = {
+  activityId: Scalars['ID']['input'];
+};
+
+export type JoinWaitingListPayload = {
+  __typename?: 'JoinWaitingListPayload';
+  waitingListEntry?: Maybe<WaitingListEntry>;
 };
 
 export type RegisterToActivityInput = {
@@ -60,10 +73,17 @@ export type RegisterToActivityPayload = {
 
 export type RootMutationType = {
   __typename?: 'RootMutationType';
+  /** Join the waiting list for a full activity. */
+  joinWaitingList?: Maybe<JoinWaitingListPayload>;
   /** Register the current member to an activity. */
   registerToActivity?: Maybe<RegisterToActivityPayload>;
   /** Unregister the current member from an activity (frees a seat). */
   unregisterFromActivity?: Maybe<RegisterToActivityPayload>;
+};
+
+
+export type RootMutationTypeJoinWaitingListArgs = {
+  input: JoinWaitingListInput;
 };
 
 
@@ -95,6 +115,12 @@ export type User = {
   name: Scalars['String']['output'];
 };
 
+export type WaitingListEntry = {
+  __typename?: 'WaitingListEntry';
+  activity: Activity;
+  id: Scalars['ID']['output'];
+};
+
 export type ActivitiesQueryVariables = Exact<{ [key: string]: never; }>;
 
 
@@ -105,7 +131,14 @@ export type ActivityQueryVariables = Exact<{
 }>;
 
 
-export type ActivityQuery = { __typename?: 'RootQueryType', activity?: { __typename?: 'Activity', id: string, title: string, slug: string, description?: string | null, startsAt: string, maxAttendees: number, attendanceCount: number, viewerIsRegistered: boolean, creator?: { __typename?: 'User', id: string, name: string } | null, participants: Array<{ __typename?: 'User', id: string, name: string }> } | null };
+export type ActivityQuery = { __typename?: 'RootQueryType', activity?: { __typename?: 'Activity', id: string, title: string, slug: string, description?: string | null, startsAt: string, maxAttendees: number, attendanceCount: number, viewerIsRegistered: boolean, waitingListCount: number, viewerWaitingListEntry?: { __typename?: 'WaitingListEntry', id: string } | null, creator?: { __typename?: 'User', id: string, name: string } | null, participants: Array<{ __typename?: 'User', id: string, name: string }> } | null };
+
+export type JoinWaitingListMutationVariables = Exact<{
+  activityId: Scalars['ID']['input'];
+}>;
+
+
+export type JoinWaitingListMutation = { __typename?: 'RootMutationType', joinWaitingList?: { __typename?: 'JoinWaitingListPayload', waitingListEntry?: { __typename?: 'WaitingListEntry', id: string } | null } | null };
 
 export type RegisterToActivityMutationVariables = Exact<{
   activityId: Scalars['ID']['input'];
@@ -150,6 +183,10 @@ export const ActivityDocument = gql`
     maxAttendees
     attendanceCount
     viewerIsRegistered
+    viewerWaitingListEntry {
+      id
+    }
+    waitingListCount
     creator {
       id
       name
@@ -157,6 +194,15 @@ export const ActivityDocument = gql`
     participants {
       id
       name
+    }
+  }
+}
+    `;
+export const JoinWaitingListDocument = gql`
+    mutation JoinWaitingList($activityId: ID!) {
+  joinWaitingList(input: {activityId: $activityId}) {
+    waitingListEntry {
+      id
     }
   }
 }
@@ -192,6 +238,9 @@ export function getSdk(client: GraphQLClient, withWrapper: SdkFunctionWrapper = 
     },
     Activity(variables: ActivityQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<ActivityQuery> {
       return withWrapper((wrappedRequestHeaders) => client.request<ActivityQuery>({ document: ActivityDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'Activity', 'query', variables);
+    },
+    JoinWaitingList(variables: JoinWaitingListMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<JoinWaitingListMutation> {
+      return withWrapper((wrappedRequestHeaders) => client.request<JoinWaitingListMutation>({ document: JoinWaitingListDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'JoinWaitingList', 'mutation', variables);
     },
     RegisterToActivity(variables: RegisterToActivityMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<RegisterToActivityMutation> {
       return withWrapper((wrappedRequestHeaders) => client.request<RegisterToActivityMutation>({ document: RegisterToActivityDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'RegisterToActivity', 'mutation', variables);

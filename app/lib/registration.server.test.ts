@@ -1,14 +1,17 @@
 import { beforeEach, expect, test, vi } from "vitest";
 
-const { getToken, RegisterToActivity, UnregisterFromActivity } = vi.hoisted(() => ({
-  getToken: vi.fn(),
-  RegisterToActivity: vi.fn(),
-  UnregisterFromActivity: vi.fn(),
-}));
+const { getToken, RegisterToActivity, UnregisterFromActivity, JoinWaitingList } = vi.hoisted(
+  () => ({
+    getToken: vi.fn(),
+    RegisterToActivity: vi.fn(),
+    UnregisterFromActivity: vi.fn(),
+    JoinWaitingList: vi.fn(),
+  }),
+);
 
 vi.mock("~/sessions.server", () => ({ getToken }));
 vi.mock("~/graphql/client.server", () => ({
-  apiSdk: () => ({ RegisterToActivity, UnregisterFromActivity }),
+  apiSdk: () => ({ RegisterToActivity, UnregisterFromActivity, JoinWaitingList }),
 }));
 
 import { registrationAction } from "./registration.server";
@@ -59,6 +62,25 @@ test("returns an error message when the mutation throws", async () => {
   RegisterToActivity.mockRejectedValue(new Error("full"));
 
   const result = await registrationAction(post({ activityId: "a1", intent: "register" }));
+
+  expect(result).toMatchObject({ error: expect.any(String) });
+});
+
+test("calls JoinWaitingList for the join-waiting-list intent", async () => {
+  JoinWaitingList.mockResolvedValue({});
+
+  const result = await registrationAction(post({ activityId: "a1", intent: "join-waiting-list" }));
+
+  expect(JoinWaitingList).toHaveBeenCalledWith({ activityId: "a1" });
+  expect(RegisterToActivity).not.toHaveBeenCalled();
+  expect(UnregisterFromActivity).not.toHaveBeenCalled();
+  expect(result).toEqual({ ok: true, intent: "join-waiting-list" });
+});
+
+test("returns an error message when JoinWaitingList throws", async () => {
+  JoinWaitingList.mockRejectedValue(new Error("not full"));
+
+  const result = await registrationAction(post({ activityId: "a1", intent: "join-waiting-list" }));
 
   expect(result).toMatchObject({ error: expect.any(String) });
 });
